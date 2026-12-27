@@ -1,0 +1,6 @@
+<td>
+  <a [routerLink]="['/invoices', invoice().id]">{{ invoice().number }}</a>
+</td>
+<td>{{ invoice().status }}</td>
+<td>{{ invoice().amountMinor | money: invoice().currency }}</td>
+<td>{{ invoice().dueAt }}</td>

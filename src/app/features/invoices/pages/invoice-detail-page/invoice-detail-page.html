@@ -1,0 +1,9 @@
+@if (invoice(); as invoice) {
+  <h1>{{ invoice.number }}</h1>
+  <p>{{ invoice.status }}</p>
+  <p>{{ invoice.amountMinor | money: invoice.currency }}</p>
+  <p>Due {{ invoice.dueAt }}</p>
+} @else {
+  <p>Loading…</p>
+}
+<a routerLink="/invoices">Back to list</a>
