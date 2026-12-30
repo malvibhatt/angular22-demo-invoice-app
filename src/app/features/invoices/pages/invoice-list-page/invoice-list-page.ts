@@ -1,12 +1,11 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { InvoiceService } from '../../services/invoice-service';
-import { Invoice, InvoiceStatus } from '../../models/invoice.model';
+import { Component, inject } from '@angular/core';
+import { Store } from '@ngrx/store';
 import { InvoiceRow } from '../../components/invoice-row/invoice-row';
 import { MoneyPipe } from '../../../../shared/pipes/money-pipe';
 import { InvoiceChart } from '../../components/invoice-chart/invoice-chart';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, combineLatest, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
-const STATUS_ALL = 'All';
+import { invoicesFeature } from '../../data-access/invoices.feature';
+import { InvoicesPageActions, StatusFilter } from '../../data-access/invoices.actions';
+
 @Component({
   imports: [InvoiceRow, MoneyPipe, InvoiceChart],
   selector: 'app-invoice-list-page',
@@ -14,34 +13,32 @@ const STATUS_ALL = 'All';
   templateUrl: './invoice-list-page.html',
 })
 export class InvoiceListPage {
-  private readonly invoiceService = inject(InvoiceService);
-  readonly statusQuery = signal<InvoiceStatus | typeof STATUS_ALL>(STATUS_ALL);
-  readonly customerQuery = signal('');
-  private readonly status$ = toObservable(this.statusQuery).pipe(distinctUntilChanged());
-  private readonly customerId$ = toObservable(this.customerQuery).pipe(
-    debounceTime(400),
-    distinctUntilChanged(),
-  );
+  private readonly store = inject(Store);
 
-  private readonly invoices = toSignal(
-    combineLatest([this.status$, this.customerId$]).pipe(
-      switchMap(([status, customerId]) =>
-        this.invoiceService
-          .loadInvoices({
-            ...(customerId ? { customerId: Number(customerId) } : {}),
-            ...(status !== STATUS_ALL ? { status } : {}),
-          })
-          .pipe(catchError(() => of([] as Invoice[]))),
-      ),
-    ),
-    { initialValue: [] as Invoice[] },
-  );
+  readonly invoices = this.store.selectSignal(invoicesFeature.selectVisibleInvoices);
+  readonly totalsByCurrency = this.store.selectSignal(invoicesFeature.selectTotalsByCurrency);
+  readonly loading = this.store.selectSignal(invoicesFeature.selectLoading);
+  readonly error = this.store.selectSignal(invoicesFeature.selectError);
+  readonly status = this.store.selectSignal(invoicesFeature.selectStatus);
+  readonly customerId = this.store.selectSignal(invoicesFeature.selectCustomerId);
+  readonly search = this.store.selectSignal(invoicesFeature.selectSearch);
 
-  readonly totalsByCurrency = computed(() => {
-    const totals = new Map<string, number>();
-    for (const invoice of this.invoices()) {
-      totals.set(invoice.currency, (totals.get(invoice.currency) ?? 0) + invoice.amountMinor);
-    }
-    return [...totals].map(([currency, amountMinor]) => ({ currency, amountMinor }));
-  });
+  constructor() {
+    this.store.dispatch(InvoicesPageActions.opened());
+  }
+
+  onStatusChange(event: Event) {
+    const status = (event.target as HTMLSelectElement).value as StatusFilter;
+    this.store.dispatch(InvoicesPageActions.statusFilterChanged({ status }));
+  }
+
+  onCustomerChange(event: Event) {
+    const customerId = (event.target as HTMLInputElement).value;
+    this.store.dispatch(InvoicesPageActions.customerFilterChanged({ customerId }));
+  }
+
+  onSearchChange(event: Event) {
+    const search = (event.target as HTMLInputElement).value;
+    this.store.dispatch(InvoicesPageActions.searchChanged({ search }));
+  }
 }
