@@ -16,6 +16,7 @@ export class InvoiceListPage {
   private readonly store = inject(Store);
 
   readonly invoices = this.store.selectSignal(invoicesFeature.selectVisibleInvoices);
+  readonly allInvoices = this.store.selectSignal(invoicesFeature.selectAll);
   readonly totalsByCurrency = this.store.selectSignal(invoicesFeature.selectTotalsByCurrency);
   readonly loading = this.store.selectSignal(invoicesFeature.selectLoading);
   readonly error = this.store.selectSignal(invoicesFeature.selectError);

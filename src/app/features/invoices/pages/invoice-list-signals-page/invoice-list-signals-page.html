@@ -1,0 +1,90 @@
+<h1>Invoices (SignalStore)</h1>
+
+<div class="filters">
+  <label class="field">
+    Status
+    <select [value]="store.status()" (change)="onStatusChange($event)">
+      <option value="All">All</option>
+      <option value="draft">Draft</option>
+      <option value="sent">Sent</option>
+      <option value="paid">Paid</option>
+      <option value="overdue">Overdue</option>
+      <option value="void">Void</option>
+    </select>
+  </label>
+
+  <label class="field">
+    Customer ID
+    <input
+      type="search"
+      inputmode="numeric"
+      placeholder="Any customer"
+      [value]="store.customerId()"
+      (input)="onCustomerChange($event)"
+    />
+  </label>
+
+  <label class="field">
+    Search number
+    <input
+      type="search"
+      placeholder="INV-2026-…"
+      [value]="store.search()"
+      (input)="onSearchChange($event)"
+    />
+  </label>
+</div>
+
+@if (store.loading()) {
+  <p class="state state--loading">Loading invoices…</p>
+} @else if (store.error()) {
+  <p class="state state--error">Could not load invoices: {{ store.error() }}</p>
+}
+
+<div class="summary">
+  <p class="count">{{ store.visibleInvoices().length }} invoices</p>
+  <ul class="totals">
+    @for (currencyTotal of store.totalsByCurrency(); track currencyTotal.currency) {
+      <li>
+        <span class="currency">{{ currencyTotal.currency }}</span>
+        <span class="amount">
+          {{ currencyTotal.amountMinor | money: currencyTotal.currency }}
+        </span>
+      </li>
+    }
+  </ul>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Number</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="numeric">Amount</th>
+        <th scope="col">Due</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (invoice of store.visibleInvoices(); track invoice.id) {
+        <tr app-invoice-row [invoice]="invoice"></tr>
+      } @empty {
+        <tr class="empty">
+          <td colspan="4">No invoices match this filter.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<div class="chart-placeholder">Space</div>
+
+@defer (on viewport; prefetch on idle) {
+  <app-invoice-chart [invoices]="store.invoices()" />
+} @placeholder {
+  <div class="chart-placeholder">Invoices by status</div>
+} @loading (minimum 300ms) {
+  <div class="chart-placeholder">Loading chart…</div>
+} @error {
+  <div class="chart-placeholder">Couldn't load the chart.</div>
+}
