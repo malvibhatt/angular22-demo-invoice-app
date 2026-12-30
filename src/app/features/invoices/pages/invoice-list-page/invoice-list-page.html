@@ -80,7 +80,7 @@
 <div class="chart-placeholder">Space</div>
 
 @defer (on viewport; prefetch on idle) {
-  <app-invoice-chart [invoices]="invoices()" />
+  <app-invoice-chart [invoices]="allInvoices()" />
 } @placeholder {
   <div class="chart-placeholder">Invoices by status</div>
 } @loading (minimum 300ms) {
